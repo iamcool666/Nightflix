@@ -17,6 +17,7 @@ struct ContentView: View {
                     .zIndex(1001)
             }
         }
+        .environment(\.locale, settings.appLocale)
         .onAppear {
             settings.updateAutomaticUpdateCheckPreferenceForInstalledVersion()
         }
