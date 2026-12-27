@@ -143,7 +143,7 @@ enum NF {
     }
 
     static func remainingText(seconds: Double) -> String {
-        NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" ? "\(compactDuration(seconds: seconds)) 剩余" : "\(compactDuration(seconds: seconds)) left"
+        NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" ? "剩余 \(compactDuration(seconds: seconds))" : "\(compactDuration(seconds: seconds)) left"
     }
 
     /// "1h 5m" / "45m" — for tight spaces like card footers.
