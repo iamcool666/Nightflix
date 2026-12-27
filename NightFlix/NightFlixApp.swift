@@ -16,6 +16,7 @@ struct NightFlixApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(settings)
+                .environment(\.locale, Locale(identifier: settings.appLanguage.localeIdentifier))
                 .environment(\.nightflixAccent, settings.accentColor)
                 .tint(settings.accentColor)
                 .preferredColorScheme(.dark)
