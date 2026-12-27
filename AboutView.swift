@@ -298,7 +298,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("App Language", selection: languageBinding) {
                 ForEach(NightflixAppLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
+                    languageOption(language)
                 }
             }
             .font(.headline)
@@ -311,6 +311,18 @@ struct SettingsView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(NightFlixStyle.borderColor, lineWidth: 1)
+        }
+    }
+
+    @ViewBuilder
+    private func languageOption(_ language: NightflixAppLanguage) -> some View {
+        switch language {
+        case .system:
+            Text("System Default").tag(language)
+        case .simplifiedChinese:
+            Text("Simplified Chinese").tag(language)
+        case .english:
+            Text("English").tag(language)
         }
     }
 
