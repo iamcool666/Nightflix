@@ -30,14 +30,6 @@ enum NightflixAppLanguage: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var displayName: String {
-        switch self {
-        case .system: return String(localized: "System Default")
-        case .simplifiedChinese: return String(localized: "Simplified Chinese")
-        case .english: return "English"
-        }
-    }
-
     var localeIdentifier: String {
         switch self {
         case .system:
