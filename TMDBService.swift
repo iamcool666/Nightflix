@@ -276,13 +276,140 @@ struct TMDBService {
             throw TMDBServiceError.networkFailure(error)
         }
 
+        var fallbackData: Data?
+        if NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN",
+           Self.hasMissingLocalizedText(in: data) {
+            do {
+                fallbackData = try await englishFallbackData(for: request, path: path)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Keep the Chinese response if the optional English fallback is unavailable.
+            }
+        }
+
+        let dataToDecode = fallbackData.flatMap {
+            Self.mergeLocalizedData(primary: data, fallback: $0)
+        } ?? data
+
         do {
-            return try await Self.decode(Result.self, from: data)
+            return try await Self.decode(Result.self, from: dataToDecode)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             throw TMDBServiceError.decodingFailed(error)
         }
+    }
+
+    /// Fetches an English copy only when TMDB leaves a user-facing text field empty.
+    /// The merge below keeps Chinese fields and fills only missing values from English.
+    private func englishFallbackData(for request: URLRequest, path: String) async throws -> Data {
+        guard let url = request.url,
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw TMDBServiceError.invalidURL
+        }
+
+        var items = components.queryItems ?? []
+        if let index = items.firstIndex(where: { $0.name == "language" }) {
+            items[index].value = "en-US"
+        } else {
+            items.append(URLQueryItem(name: "language", value: "en-US"))
+        }
+        components.queryItems = items
+
+        guard let fallbackURL = components.url else {
+            throw TMDBServiceError.invalidURL
+        }
+
+        var fallbackRequest = request
+        fallbackRequest.url = fallbackURL
+        return try await Self.responseCache.data(
+            for: Self.cacheKey(for: fallbackRequest),
+            request: fallbackRequest,
+            session: session,
+            ttl: Self.cacheTTL(for: path)
+        )
+    }
+
+    private static func hasMissingLocalizedText(in data: Data) -> Bool {
+        guard let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else {
+            return false
+        }
+        return containsMissingLocalizedText(in: json)
+    }
+
+    private static func containsMissingLocalizedText(in value: Any) -> Bool {
+        if let object = value as? [String: Any] {
+            for key in ["title", "name", "overview", "tagline"] {
+                if let text = object[key] as? String,
+                   text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return true
+                }
+            }
+            return object.values.contains { containsMissingLocalizedText(in: $0) }
+        }
+
+        if let array = value as? [Any] {
+            return array.contains { containsMissingLocalizedText(in: $0) }
+        }
+
+        return false
+    }
+
+    private static func mergeLocalizedData(primary: Data, fallback: Data) -> Data? {
+        guard let primaryJSON = try? JSONSerialization.jsonObject(with: primary, options: [.fragmentsAllowed]),
+              let fallbackJSON = try? JSONSerialization.jsonObject(with: fallback, options: [.fragmentsAllowed]) else {
+            return nil
+        }
+
+        let merged = mergeLocalizedJSON(primaryJSON, fallbackJSON)
+        return try? JSONSerialization.data(withJSONObject: merged, options: [.fragmentsAllowed])
+    }
+
+    private static func mergeLocalizedJSON(_ primary: Any, _ fallback: Any) -> Any {
+        if let primaryObject = primary as? [String: Any],
+           let fallbackObject = fallback as? [String: Any] {
+            var merged = primaryObject
+            for (key, fallbackValue) in fallbackObject {
+                if let primaryValue = primaryObject[key] {
+                    merged[key] = mergeLocalizedJSON(primaryValue, fallbackValue)
+                } else {
+                    merged[key] = fallbackValue
+                }
+            }
+            return merged
+        }
+
+        if let primaryArray = primary as? [Any],
+           let fallbackArray = fallback as? [Any] {
+            let fallbackByID = Dictionary(
+                fallbackArray.compactMap { value -> (String, Any)? in
+                    guard let object = value as? [String: Any], let id = object["id"] else { return nil }
+                    return (String(describing: id), value)
+                },
+                uniquingKeysWith: { first, _ in first }
+            )
+
+            return primaryArray.enumerated().map { index, value in
+                let id = (value as? [String: Any])?["id"].map(String.init(describing:))
+                let fallbackValue = id.flatMap { fallbackByID[$0] }
+                    ?? (index < fallbackArray.count ? fallbackArray[index] : value)
+                return mergeLocalizedJSON(value, fallbackValue)
+            }
+        }
+
+        if let primaryText = primary as? String,
+           primaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let fallbackText = fallback as? String,
+           !fallbackText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return fallbackText
+        }
+
+        if primary is NSNull {
+            return fallback
+        }
+
+        return primary
     }
 
     private static func decode<Result: Decodable>(
