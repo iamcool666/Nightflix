@@ -296,6 +296,10 @@ struct SettingsView: View {
 
     private var languageSection: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text("App Language")
+                .font(.headline)
+                .foregroundStyle(NightFlixStyle.primaryTextColor)
+
             Picker("App Language", selection: languageBinding) {
                 ForEach(NightflixAppLanguage.allCases) { language in
                     languageOption(language)
