@@ -20,6 +20,49 @@ enum AppSettingsStorageKey {
     static let streamingProviderBaseURL = "streamingProviderBaseURL"
     static let streamingProviderMigrationVersion = "streamingProviderMigrationVersion"
     static let accentColorHex = "accentColorHex"
+    static let appLanguage = "nightflixAppLanguage"
+}
+
+enum NightflixAppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case simplifiedChinese
+    case english
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .system: return String(localized: "System Default")
+        case .simplifiedChinese: return String(localized: "Simplified Chinese")
+        case .english: return "English"
+        }
+    }
+
+    var localeIdentifier: String {
+        switch self {
+        case .system:
+            return Locale.preferredLanguages.first ?? Locale.current.identifier
+        case .simplifiedChinese:
+            return "zh-Hans"
+        case .english:
+            return "en"
+        }
+    }
+
+    var tmdbLanguageCode: String {
+        switch self {
+        case .simplifiedChinese:
+            return "zh-CN"
+        case .english:
+            return "en-US"
+        case .system:
+            return Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") == true ? "zh-CN" : "en-US"
+        }
+    }
+
+    static var current: NightflixAppLanguage {
+        NightflixAppLanguage(rawValue: UserDefaults.standard.string(forKey: AppSettingsStorageKey.appLanguage) ?? "system") ?? .system
+    }
 }
 
 enum NightFlixUserConfiguration {
@@ -121,10 +164,24 @@ final class AppSettingsManager: ObservableObject {
     @AppStorage(AppSettingsStorageKey.tmdbCredential) private var tmdbCredentialStorage = ""
     @AppStorage(AppSettingsStorageKey.streamingProviderBaseURL) private var streamingProviderBaseURLStorage = ""
     @AppStorage(AppSettingsStorageKey.accentColorHex) private var accentColorHexStorage = ""
+    @AppStorage(AppSettingsStorageKey.appLanguage) private var appLanguageStorage = NightflixAppLanguage.system.rawValue
     @Published private(set) var shutdownCountdown: Int?
 
     init() {
         NightFlixUserConfiguration.migrateStreamingProviderIfNeeded()
+    }
+
+    var appLanguage: NightflixAppLanguage {
+        get { NightflixAppLanguage(rawValue: appLanguageStorage) ?? .system }
+        set {
+            guard appLanguageStorage != newValue.rawValue else { return }
+            objectWillChange.send()
+            appLanguageStorage = newValue.rawValue
+        }
+    }
+
+    var appLocale: Locale {
+        appLanguage == .system ? .autoupdatingCurrent : Locale(identifier: appLanguage.localeIdentifier)
     }
 
     /// Animations are always on at full strength — this is the standard now and is
