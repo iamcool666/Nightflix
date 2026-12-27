@@ -130,6 +130,12 @@ enum NF {
 
     static func runtimeText(minutes: Int?) -> String? {
         guard let minutes, minutes > 0 else { return nil }
+        if NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" {
+            if minutes < 60 { return "\(minutes)分钟" }
+            let hours = minutes / 60
+            let rest = minutes % 60
+            return rest == 0 ? "\(hours)小时" : "\(hours)小时\(rest)分钟"
+        }
         if minutes < 60 { return "\(minutes)m" }
         let hours = minutes / 60
         let rest = minutes % 60
@@ -137,12 +143,18 @@ enum NF {
     }
 
     static func remainingText(seconds: Double) -> String {
-        "\(compactDuration(seconds: seconds)) left"
+        NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" ? "\(compactDuration(seconds: seconds)) 剩余" : "\(compactDuration(seconds: seconds)) left"
     }
 
     /// "1h 5m" / "45m" — for tight spaces like card footers.
     static func compactDuration(seconds: Double) -> String {
         let minutes = max(Int((seconds / 60).rounded()), 1)
+        if NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" {
+            if minutes < 60 { return "\(minutes)分钟" }
+            let hours = minutes / 60
+            let rest = minutes % 60
+            return rest == 0 ? "\(hours)小时" : "\(hours)小时\(rest)分钟"
+        }
         if minutes < 60 { return "\(minutes)m" }
         return "\(minutes / 60)h \(minutes % 60)m"
     }
