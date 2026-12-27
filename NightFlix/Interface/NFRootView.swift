@@ -12,11 +12,11 @@ struct NFRootView: View {
 
         var id: String { rawValue }
 
-        var title: String {
+        var title: LocalizedStringKey {
             switch self {
-            case .home: return String(localized: "Home")
-            case .newHot: return String(localized: "New & Hot")
-            case .my: return String(localized: "My Nightflix")
+            case .home: return "Home"
+            case .newHot: return "New & Hot"
+            case .my: return "My Nightflix"
             }
         }
     }
@@ -222,7 +222,7 @@ private struct NFTabBar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
+                .accessibilityLabel(Text(tab.title))
                 .accessibilityAddTraits(selected == tab ? [.isSelected, .isButton] : .isButton)
             }
         }
