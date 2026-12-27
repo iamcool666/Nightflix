@@ -391,9 +391,22 @@ struct TMDBService {
             )
 
             return primaryArray.enumerated().map { index, value in
-                let id = (value as? [String: Any])?["id"].map(String.init(describing:))
-                let fallbackValue = id.flatMap { fallbackByID[$0] }
-                    ?? (index < fallbackArray.count ? fallbackArray[index] : value)
+                let id: String?
+                if let object = value as? [String: Any], let rawID = object["id"] {
+                    id = String(describing: rawID)
+                } else {
+                    id = nil
+                }
+
+                let fallbackValue: Any
+                if let id, let matchingValue = fallbackByID[id] {
+                    fallbackValue = matchingValue
+                } else if index < fallbackArray.count {
+                    fallbackValue = fallbackArray[index]
+                } else {
+                    fallbackValue = value
+                }
+
                 return mergeLocalizedJSON(value, fallbackValue)
             }
         }
