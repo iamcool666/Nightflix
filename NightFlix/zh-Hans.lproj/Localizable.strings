@@ -176,3 +176,8 @@
 "S%lld:E%lld · %@" = "第 %lld 季第 %lld 集 · %@";
 "Episode %lld, %@" = "第 %lld 集，%@";
 "Clear search" = "清除搜索";
+"Close player" = "关闭播放器";
+"The player didn't load" = "播放器加载失败";
+"Not available right now" = "当前暂不可用";
+"None of the player's servers could stream this title. Try again in a little while or pick another title." = "当前没有可播放此影片的服务器，请稍后重试或选择其他影片。";
+"English" = "英语";
