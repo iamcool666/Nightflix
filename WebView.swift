@@ -360,7 +360,12 @@ struct WebView: UIViewRepresentable {
             if (!value || !value.trim()) { return; }
             var trimmed = value.trim();
             var translated = exact[trimmed];
-            if (!translated && /^(Arabic|Albanian|English|Spanish|French|German|Italian|Portuguese|Russian|Japanese|Korean|Chinese|Turkish|Hindi|Dutch|Polish|Romanian|Serbian|Swedish|Thai|Ukrainian|Vietnamese)\s*[·•]\s*OpenSubtitles$/.test(trimmed)) {
+            var subtitleParts = trimmed.components(separatedBy: "·")
+            if (!translated && subtitleParts.count == 2 && subtitleParts[1].trimmingCharacters(in: .whitespaces) == "OpenSubtitles") {
+                var language = subtitleParts[0].trimmingCharacters(in: .whitespaces)
+                if language.hasSuffix("🇦🇱") { language = "Albanian" }
+                translated = (exact[language] || language) + " · OpenSubtitles"
+            }
                 var language = trimmed.split(/[·•]/)[0].trim();
                 translated = (exact[language] || language) + " · OpenSubtitles";
             }
