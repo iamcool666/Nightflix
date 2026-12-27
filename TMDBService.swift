@@ -244,7 +244,11 @@ struct TMDBService {
         components.scheme = "https"
         components.host = "api.themoviedb.org"
         components.path = path
-        components.queryItems = queryItems.isEmpty ? nil : queryItems
+        var localizedQueryItems = queryItems.filter { $0.name != "language" }
+        localizedQueryItems.append(
+            URLQueryItem(name: "language", value: NightflixAppLanguage.current.tmdbLanguageCode)
+        )
+        components.queryItems = localizedQueryItems.isEmpty ? nil : localizedQueryItems
 
         guard let url = components.url else {
             throw TMDBServiceError.invalidURL
