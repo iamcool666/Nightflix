@@ -732,9 +732,26 @@ extension Date {
     func nfComingLabel(isMovie: Bool) -> String {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: self).day ?? 0
-        let verb = isMovie ? "Coming" : "Premieres"
+        let isChinese = NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN"
+        let verb = isMovie ? (isChinese ? "即将上映" : "Coming") : (isChinese ? "首播" : "Premieres")
 
-        if days <= 1 { return "\(verb) Tomorrow" }
+        if days <= 1 {
+            return isChinese ? "\(verb) 明天" : "\(verb) Tomorrow"
+        }
+
+        if isChinese {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "zh_CN")
+            if days < 7 {
+                formatter.dateFormat = "EEEE"
+                return "\(verb) \(formatter.string(from: self))"
+            }
+
+            let sameYear = calendar.component(.year, from: self) == calendar.component(.year, from: Date())
+            formatter.dateFormat = sameYear ? "M月d日" : "yyyy年M月d日"
+            return "\(verb) \(formatter.string(from: self))"
+        }
+
         if days < 7 { return "\(verb) \(formatted(.dateTime.weekday(.wide)))" }
 
         let sameYear = calendar.component(.year, from: self) == calendar.component(.year, from: Date())
