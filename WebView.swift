@@ -54,6 +54,16 @@ struct WebView: UIViewRepresentable {
             )
         )
 
+        if NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN" {
+            contentController.addUserScript(
+                WKUserScript(
+                    source: Self.chinesePlayerLocalizationScript,
+                    injectionTime: .atDocumentEnd,
+                    forMainFrameOnly: false
+                )
+            )
+        }
+
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -281,6 +291,131 @@ struct WebView: UIViewRepresentable {
         }
         document.addEventListener("touchstart", reportInteraction, { capture: true, passive: true });
         document.addEventListener("mousedown", reportInteraction, { capture: true, passive: true });
+    })();
+    """
+
+    /// Translate common VidFast/embed-player controls when the app language is Simplified Chinese.
+    /// The player is a remote web page, so SwiftUI's Locale alone cannot localize its DOM.
+    private static let chinesePlayerLocalizationScript = """
+    (function () {
+        if (window.__nightflixChineseLocalizationInstalled) { return; }
+        window.__nightflixChineseLocalizationInstalled = true;
+
+        var exact = {
+            "Subtitles": "字幕",
+            "Subtitle": "字幕",
+            "Customize": "自定义",
+            "Upload Subtitles": "上传字幕",
+            "OpenSubtitles": "OpenSubtitles",
+            "Turn off subtitles": "关闭字幕",
+            "Off": "关闭",
+            "Auto": "自动",
+            "English": "英语",
+            "Arabic": "阿拉伯语",
+            "Albanian": "阿尔巴尼亚语",
+            "Spanish": "西班牙语",
+            "French": "法语",
+            "German": "德语",
+            "Italian": "意大利语",
+            "Portuguese": "葡萄牙语",
+            "Russian": "俄语",
+            "Japanese": "日语",
+            "Korean": "韩语",
+            "Chinese": "中文",
+            "Turkish": "土耳其语",
+            "Hindi": "印地语",
+            "Indonesian": "印度尼西亚语",
+            "Dutch": "荷兰语",
+            "Polish": "波兰语",
+            "Romanian": "罗马尼亚语",
+            "Serbian": "塞尔维亚语",
+            "Swedish": "瑞典语",
+            "Thai": "泰语",
+            "Ukrainian": "乌克兰语",
+            "Vietnamese": "越南语",
+            "Search": "搜索",
+            "Settings": "设置",
+            "Playback speed": "播放速度",
+            "Quality": "画质",
+            "Audio": "音频",
+            "Speed": "速度",
+            "Normal": "正常",
+            "Loading...": "正在加载…",
+            "Loading": "正在加载",
+            "Retry": "重试",
+            "Play": "播放",
+            "Pause": "暂停",
+            "Mute": "静音",
+            "Unmute": "取消静音",
+            "Next episode": "下一集",
+            "Previous episode": "上一集",
+            "Skip intro": "跳过片头",
+            "Skip recap": "跳过回顾",
+            "Fullscreen": "全屏",
+            "Exit fullscreen": "退出全屏"
+        };
+
+        function translateTextNode(node) {
+            var value = node.nodeValue;
+            if (!value || !value.trim()) { return; }
+            var trimmed = value.trim();
+            var translated = exact[trimmed];
+            if (!translated && /^(Arabic|Albanian|English|Spanish|French|German|Italian|Portuguese|Russian|Japanese|Korean|Chinese|Turkish|Hindi|Dutch|Polish|Romanian|Serbian|Swedish|Thai|Ukrainian|Vietnamese)\s*[·•]\s*OpenSubtitles$/.test(trimmed)) {
+                var language = trimmed.split(/[·•]/)[0].trim();
+                translated = (exact[language] || language) + " · OpenSubtitles";
+            }
+            if (translated) {
+                node.nodeValue = value.replace(trimmed, translated);
+            }
+        }
+
+        function translateElement(element) {
+            if (!element || element.nodeType !== 1) { return; }
+            ["aria-label", "title", "placeholder"].forEach(function (attribute) {
+                var value = element.getAttribute(attribute);
+                if (value && exact[value.trim()]) {
+                    element.setAttribute(attribute, exact[value.trim()]);
+                }
+            });
+            var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            var nodes = [];
+            while (walker.nextNode()) { nodes.push(walker.currentNode); }
+            nodes.forEach(translateTextNode);
+        }
+
+        function scan(root) {
+            if (!root) { return; }
+            if (root.nodeType === 1) { translateElement(root); }
+            var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+            while (walker.nextNode()) { translateElement(walker.currentNode); }
+        }
+
+        function start() {
+            scan(document.body || document.documentElement);
+            var observer = new MutationObserver(function (mutations) {
+                mutations.forEach(function (mutation) {
+                    if (mutation.type === "characterData") {
+                        translateTextNode(mutation.target);
+                    } else {
+                        mutation.addedNodes.forEach(function (node) {
+                            if (node.nodeType === 1 || node.nodeType === 3) {
+                                if (node.nodeType === 3) { translateTextNode(node); }
+                                else { scan(node); }
+                            }
+                        });
+                    }
+                });
+            });
+            observer.observe(document.documentElement, {
+                subtree: true, childList: true, characterData: true
+            });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", start, { once: true });
+        } else {
+            start();
+        }
     })();
     """
 
