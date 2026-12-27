@@ -252,6 +252,7 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    languageSection
                     hapticsSection
                     accentColorSection
                     apiKeyLink
@@ -291,6 +292,37 @@ struct SettingsView: View {
             Text("This will remove cached TMDB data from this device. It will be downloaded again when needed.")
         }
         .tint(NightFlixStyle.accentColor)
+    }
+
+    private var languageSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("App Language", selection: languageBinding) {
+                ForEach(NightflixAppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(NightFlixStyle.primaryTextColor)
+            .tint(NightFlixStyle.accentColor)
+            .pickerStyle(.menu)
+        }
+        .padding(16)
+        .background(NightFlixStyle.cardColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(NightFlixStyle.borderColor, lineWidth: 1)
+        }
+    }
+
+    private var languageBinding: Binding<NightflixAppLanguage> {
+        Binding(
+            get: { settings.appLanguage },
+            set: { newValue in
+                guard settings.appLanguage != newValue else { return }
+                HapticManager.shared.selection()
+                settings.appLanguage = newValue
+            }
+        )
     }
 
     private var hapticsSection: some View {
