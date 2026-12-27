@@ -612,7 +612,8 @@ enum NFMeta {
     static func line(for item: MediaItem) -> String {
         var parts: [String] = []
         if let year = item.displayYear, !year.isEmpty { parts.append(year) }
-        parts.append(item.isMovie ? "Film" : "Series")
+        let isChinese = NightflixAppLanguage.current.tmdbLanguageCode == "zh-CN"
+        parts.append(item.isMovie ? (isChinese ? "电影" : "Film") : (isChinese ? "剧集" : "Series"))
         let tags = item.nfGenreTags.prefix(2)
         if !tags.isEmpty { parts.append(tags.joined(separator: ", ")) }
         return parts.joined(separator: " · ")
