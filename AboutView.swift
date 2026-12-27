@@ -826,9 +826,9 @@ struct ShutdownCountdownOverlay: View {
 }
 
 private func settingsOutlineButtonLabel(
-    title: String,
+    title: LocalizedStringKey,
     systemImage: String,
-    accessibilityHint: String
+    accessibilityHint: LocalizedStringKey
 ) -> some View {
     HStack(spacing: 10) {
         Image(systemName: systemImage)
