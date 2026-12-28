@@ -399,7 +399,7 @@ struct NFRowHeader: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .font(.system(size: 18, weight: .bold))
             .foregroundStyle(.white)
             .lineLimit(1)
@@ -427,7 +427,7 @@ struct NFChip: View {
                         .font(.system(size: 12, weight: .bold))
                 }
 
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .font(.system(size: 14, weight: .medium))
                     .lineLimit(1)
 
