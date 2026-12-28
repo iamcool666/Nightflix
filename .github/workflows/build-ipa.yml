@@ -17,8 +17,8 @@ concurrency:
 
 jobs:
   build:
-    name: Build unsigned iOS IPA
-    runs-on: macos-26-intel
+    name: Build unsigned iOS archive
+    runs-on: macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v4
