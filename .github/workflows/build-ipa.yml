@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# Each run gets a unique group. GitHub otherwise replaces an older pending
+# run in the same group when a newer run arrives.
 concurrency:
-  group: nightflix-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  group: nightflix-ipa-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   build:
